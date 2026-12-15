@@ -1,0 +1,20 @@
+{
+  "contract": {"name": "retail-invoice-lines", "version": "1"},
+  "encoding": "utf-8",
+  "required_columns": ["invoice", "stock_code", "description", "quantity", "invoice_date", "price", "customer_id", "country"],
+  "fields": {
+    "customer_id": {"column": "customer_id", "null_rate": true},
+    "stock_code":  {"column": "stock_code", "null_rate": true},
+    "line":        {"column": "line_key", "key": true},
+    "price":       {"column": "price", "null_rate": true, "zero_rate": true,
+                    "numeric": "log10", "stats": ["mean", "std", "p05", "p95"]},
+    "quantity":    {"column": "quantity", "zero_rate": true,
+                    "numeric": "log1p", "stats": ["mean", "p95"]},
+    "country":     {"column": "country", "allowed": ["United Kingdom"], "entropy": false}
+  },
+  "rules": {
+    "min_rows": 200,
+    "max_null_rate": {"stock_code": 0, "price": 0, "customer_id": 0.9},
+    "max_zero_rate": {"price": 0.25}
+  }
+}

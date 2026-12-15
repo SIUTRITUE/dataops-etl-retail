@@ -1,0 +1,42 @@
+# LUỒNG PHỤC HỒI: KHÔNG ai bấm tay. DataOps Platform gọi workflow này (workflow_dispatch) sau khi
+# RCA + policy chọn hành động. Job xử lý lô bị giữ gần nhất rồi báo kết quả kiểm tra lại (verify).
+name: DataOps Recovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      recovery_action:
+        description: Hành động đã được policy duyệt
+        required: true
+        type: choice
+        options: [RETRY, QUARANTINE, ROLLBACK_IMAGE]
+      incident_id: { description: Incident ID, required: true, type: string }
+      attempt_id: { description: Recovery attempt ID, required: true, type: string }
+      idempotency_key: { description: Khoá chống chạy lặp, required: true, type: string }
+      external_reference: { description: Tham chiếu cho callback, required: true, type: string }
+      parameters_json: { description: Tham số do policy duyệt, required: true, type: string }
+
+concurrency:
+  group: etl-warehouse
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: [self-hosted]
+    timeout-minutes: 30
+    env:
+      DATAOPS_URL: ${{ vars.DATAOPS_URL }}
+      DATAOPS_TOKEN: ${{ secrets.DATAOPS_TOKEN }}
+      DATAOPS_PROVIDER: github
+      DATAOPS_PROJECT_REF: ${{ github.repository }}
+      ETL_DATA_DIR: ${{ vars.ETL_DATA_DIR }}
+      INCIDENT_ID: ${{ inputs.incident_id }}
+      ATTEMPT_ID: ${{ inputs.attempt_id }}
+      IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
+      EXTERNAL_REFERENCE: ${{ inputs.external_reference }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Phục hồi và kiểm tra lại
+        run: uv run python -m etl.recover "${{ inputs.recovery_action }}"

@@ -1,0 +1,16 @@
+# LUỒNG CODE: mỗi lần push/PR, kiểm tra code pipeline (không đụng dữ liệu thật, không đụng kho).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run pytest -q

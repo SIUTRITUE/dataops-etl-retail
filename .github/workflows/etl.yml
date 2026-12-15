@@ -1,0 +1,55 @@
+# LUỒNG DỮ LIỆU: mỗi lần chạy xử lý MỘT lô (một ngày) qua bronze -> [cổng DataOps] -> silver -> gold.
+# Kích hoạt: theo lịch (bỏ comment `schedule`) hoặc bấm tay (workflow_dispatch) khi demo/backfill.
+name: ETL batch
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_date:
+        description: "Ngày của lô (YYYY-MM-DD). Bỏ trống = ngày kế tiếp chưa xử lý"
+        required: false
+        default: ""
+      fault:
+        description: "Cài lỗi để demo"
+        type: choice
+        default: none
+        options: [none, price_unit, volume_drop, null_burst, duplicate, schema_drift, source_timeout]
+  # schedule:
+  #   - cron: "0 1 * * *"   # 01:00 UTC mỗi ngày
+
+# Lô và job phục hồi dùng chung một kho: không cho chạy song song.
+concurrency:
+  group: etl-warehouse
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    # Runner self-hosted để kho DuckDB được giữ giữa các lần chạy (ETL_DATA_DIR nằm trên máy runner).
+    runs-on: [self-hosted]
+    timeout-minutes: 30
+    env:
+      DATAOPS_URL: ${{ vars.DATAOPS_URL }}
+      DATAOPS_TOKEN: ${{ secrets.DATAOPS_TOKEN }}
+      DATAOPS_PROVIDER: github
+      DATAOPS_PROJECT_REF: ${{ github.repository }}
+      ETL_DATA_DIR: ${{ vars.ETL_DATA_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+
+      - name: Chuẩn bị nguồn (chỉ lần đầu)
+        run: uv run python -c "from etl import settings; import sys; sys.exit(0 if settings.SOURCE_FILE.exists() else 1)" || uv run python -m etl.prepare_source
+
+      - name: Chạy lô
+        run: |
+          ARGS="--fault ${{ inputs.fault || 'none' }}"
+          if [ -n "${{ inputs.batch_date }}" ]; then ARGS="$ARGS --date ${{ inputs.batch_date }}"; fi
+          uv run python -m etl.pipeline $ARGS
+
+      - name: Lưu báo cáo chất lượng và log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: etl-artifacts-${{ github.run_id }}
+          path: artifacts/

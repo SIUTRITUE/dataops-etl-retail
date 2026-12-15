@@ -1,0 +1,13 @@
+# Dữ liệu và kho: không commit (lớn, và có thể tạo lại)
+data/
+warehouse/
+artifacts/
+
+# File tạm của dataops-cli và bí mật
+.dataops-run-id
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
