@@ -60,6 +60,52 @@ docker compose -f compose.release.yaml restart platform
 
 Model nằm ở `D:\TLCN\dataops-control-plane\models\github__<owner>__dataops-etl-retail\`.
 
+## Bước 4b. Bật AI (Gemini) và nạp kho tri thức
+
+1. Lấy API key Gemini tại https://aistudio.google.com/apikey (key chỉ dán vào `.env`, không dán vào chat).
+2. Sửa `D:\TLCN\dataops-control-plane\.env` (đổi 2 dòng `rules`/`none` có sẵn):
+
+```
+DATAOPS_LLM_PROVIDER=gemini
+DATAOPS_LLM_MODEL=gemini-3.8-flash
+DATAOPS_LLM_API_KEY=<key Gemini>
+DATAOPS_EMBEDDING_PROVIDER=gemini
+DATAOPS_EMBEDDING_MODEL=gemini-embedding-001
+DATAOPS_EMBEDDING_API_KEY=<key Gemini>
+```
+
+3. Tạo file `D:\TLCN\dataops-control-plane\compose.local-ai.yaml`. Gemini 3.x dùng một phần
+   `maxOutputTokens` để "suy nghĩ"; mặc định 1200 làm JSON của RCA bị cắt (`LLMResponseInvalid`):
+
+```yaml
+services:
+  platform:
+    environment:
+      DATAOPS_LLM_MAX_OUTPUT_TOKENS: ${DATAOPS_LLM_MAX_OUTPUT_TOKENS:-6000}
+```
+
+4. Tạo lại container (`restart` không đọc lại `.env`). Từ giờ luôn bật Platform bằng đủ 2 file:
+
+```powershell
+cd D:\TLCN\dataops-control-plane
+docker compose -f compose.release.yaml -f compose.local-ai.yaml up -d
+```
+
+5. Nạp 8 runbook trong `knowledge/`. Ghi kho tri thức cần quyền operator; bản release không có
+   token operator cho script, nên dùng phiên đăng nhập web:
+   - Mở `http://localhost:8000`, đăng nhập, bấm F12 → tab **Console**.
+   - Dán toàn bộ file `ops/knowledge-upload.console.js` (lần đầu Chrome yêu cầu gõ `allow pasting`), Enter.
+   - Kết quả đúng: `knowledge: 8/8 tài liệu`.
+   - Sửa runbook thì sinh lại file script (xem đầu file) rồi dán lại; cùng nội dung chỉ cập nhật, không nhân bản.
+   - Nếu Platform có token operator (biến `DATAOPS_AGENT_TOKEN` được truyền vào container), có thể dùng
+     `uv run python -m etl.knowledge` với `DATAOPS_OPERATOR_TOKEN` trong `.env` của repo này.
+
+6. Chạy một lô lỗi (`--fault price_unit`), mở incident mới: RCA ghi `gemini/...`, có số token.
+
+> Không bấm **Re-run analysis** trên incident được tạo trước khi tên lỗi bị giấu khỏi log
+> (trên máy này: lô 2010-03-19 → 2010-03-28): bằng chứng cũ chứa `fault=...`, Platform sẽ
+> ghi lại đáp án vào kho tri thức.
+
 ## Bước 5. Chạy các kịch bản
 
 ```powershell

@@ -41,7 +41,7 @@ def extract(batch_date: str, fault: str = "none") -> int:
     con.execute("INSERT INTO bronze.invoices_raw SELECT *, now() FROM raw_batch")
     warehouse.record_run(con, batch_date, "EXTRACTED", f"fault={fault}")
     con.close()
-    print(f"extract: {batch_date} -> {len(batch):,} dòng vào bronze (fault={fault})")
+    print(f"extract: {batch_date} -> {len(batch):,} dòng vào bronze")
     return len(batch)
 
 

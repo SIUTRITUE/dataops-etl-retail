@@ -48,9 +48,13 @@ def run(batch_date: str | None, fault: str, offline: bool = False) -> int:
         if batch_date is None:
             print("pipeline: không còn ngày nào chưa xử lý")
             return 0
-    print(f"pipeline: lô {batch_date}, fault={fault}")
+    print(f"pipeline: lô {batch_date}")
+    # Tên lỗi tiêm vào là ĐÁP ÁN để chấm RCA: chỉ in ra terminal, không vào log gửi Platform
+    # (nếu lọt vào log, LLM đọc được đáp án). Đáp án được lưu ở meta.etl_runs (extract.py).
+    print(f"pipeline: [chỉ terminal] fault={fault}", file=sys.__stdout__)
     if not os.environ.get("GITHUB_RUN_ID"):  # trên máy cá nhân: mỗi lô là một run riêng trên Platform
         os.environ["DATAOPS_RUN_ID"] = f"local#{batch_date}#{int(time.time())}"
+    record_ground_truth(batch_date, fault)
     dataops.cli("event", "RUNNING")
 
     # --- EXTRACT -------------------------------------------------------------------------
@@ -84,6 +88,18 @@ def run(batch_date: str | None, fault: str, offline: bool = False) -> int:
     dataops.cli("event", "SUCCESS")
     print(f"pipeline: lô {batch_date} đã vào gold")
     return 0
+
+
+def record_ground_truth(batch_date: str, fault: str) -> None:
+    """Đáp án cho phần đánh giá chương 5: run nào được tiêm lỗi gì. Chỉ ghi nối thêm, không gửi Platform."""
+    path = settings.ROOT / "data" / "eval" / "ground_truth.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not path.exists()
+    with path.open("a", encoding="utf-8", newline="") as handle:
+        if new_file:
+            handle.write("run_id,batch_date,fault,started_at\n")
+        run_id = os.environ.get("DATAOPS_RUN_ID") or os.environ.get("GITHUB_RUN_ID", "")
+        handle.write(f"{run_id},{batch_date},{fault},{time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
 
 
 def fail(batch_date: str, stage: str, reason: str) -> int:
