@@ -34,8 +34,8 @@ jobs:
       DATAOPS_PROJECT_REF: ${{ github.repository }}
       ETL_DATA_DIR: ${{ vars.ETL_DATA_DIR }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync
 
       - name: Chuẩn bị nguồn (chỉ lần đầu)
@@ -49,7 +49,7 @@ jobs:
 
       - name: Lưu báo cáo chất lượng và log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: etl-artifacts-${{ github.run_id }}
           path: artifacts/

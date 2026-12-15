@@ -35,8 +35,8 @@ jobs:
       IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
       EXTERNAL_REFERENCE: ${{ inputs.external_reference }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync
       - name: Phục hồi và kiểm tra lại
         run: uv run python -m etl.recover "${{ inputs.recovery_action }}"
