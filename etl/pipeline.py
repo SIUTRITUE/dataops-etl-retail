@@ -114,7 +114,10 @@ def fail(batch_date: str, stage: str, reason: str) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--date", default=None, help="YYYY-MM-DD; bỏ trống = ngày kế tiếp")
+    parser.add_argument(
+        "--date", default=os.environ.get("ETL_BATCH_DATE") or None,
+        help="YYYY-MM-DD; bỏ trống = ngày kế tiếp (CI truyền qua biến ETL_BATCH_DATE)",
+    )
     parser.add_argument("--fault", choices=FAULTS, default="none")
     parser.add_argument("--offline", action="store_true", help="thử trên máy khi chưa nối Platform")
     args = parser.parse_args()

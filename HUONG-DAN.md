@@ -132,6 +132,31 @@ Mỗi lô bị chặn → console có incident → RCA → policy đề xuất h
 uv run python -m etl.recover QUARANTINE   # hoặc RETRY / ROLLBACK
 ```
 
+## Bước 7. Đo số liệu cho báo cáo (chương 5)
+
+Script `etl/evaluate.py` chạy một lịch gồm 6 loại lỗi × 5 lần + 20 ngày bình thường (50 lô),
+chờ Platform phân tích từng lô, rồi chấm theo đáp án (lô nào tiêm lỗi gì; Platform không thấy đáp án).
+
+```powershell
+cd D:\TLCN\dataops-etl-retail
+uv run python -m etl.evaluate plan                 # 1. lập lịch, lưu data/eval/plan.json
+uv run python -m etl.evaluate run --label gemini   # 2. đợt Gemini + RAG (1,5–2 giờ)
+```
+
+Đợt so sánh với bộ luật: sửa `.env` của Platform thành `DATAOPS_LLM_PROVIDER=rules`, bật lại Platform
+(`docker compose -f compose.release.yaml -f compose.local-ai.yaml up -d`), rồi chạy lại **đúng các ngày đó**:
+
+```powershell
+uv run python -m etl.evaluate run --label rules
+uv run python -m etl.evaluate report               # 3. bảng số liệu: data/eval/report.md, results.csv
+```
+
+- Bị ngắt giữa chừng thì chạy lại đúng lệnh cũ: lô đã có kết quả được bỏ qua.
+- Chấm "nguyên nhân đúng" bằng từ khoá nên chỉ là ước lượng; đọc cột `root_cause` trong `results.csv`
+  để kiểm tra tay trước khi đưa vào báo cáo.
+- Script đọc kết quả bằng `docker compose exec` vào PostgreSQL/Elasticsearch của Platform (chỉ SELECT),
+  nên chạy trên máy đang chạy Platform. Platform ở thư mục khác thì đặt `DATAOPS_PLATFORM_DIR`.
+
 ## Xem kho dữ liệu
 
 ```powershell

@@ -7,6 +7,7 @@ các lần chạy pipeline sau chỉ đọc đúng một ngày từ Parquet.
 """
 
 import io
+import sys
 import urllib.request
 import zipfile
 
@@ -59,4 +60,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if "--if-missing" in sys.argv and settings.SOURCE_FILE.exists():
+        print(f"Nguồn đã có: {settings.SOURCE_FILE}")
+    else:
+        main()

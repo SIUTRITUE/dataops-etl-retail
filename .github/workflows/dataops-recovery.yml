@@ -34,6 +34,7 @@ jobs:
       ATTEMPT_ID: ${{ inputs.attempt_id }}
       IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
       EXTERNAL_REFERENCE: ${{ inputs.external_reference }}
+      PYTHONUTF8: "1"  # runner Windows: in tiếng Việt không lỗi mã hoá
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

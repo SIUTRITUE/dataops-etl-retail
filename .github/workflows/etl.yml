@@ -33,19 +33,20 @@ jobs:
       DATAOPS_PROVIDER: github
       DATAOPS_PROJECT_REF: ${{ github.repository }}
       ETL_DATA_DIR: ${{ vars.ETL_DATA_DIR }}
+      ETL_BATCH_DATE: ${{ inputs.batch_date }}
+      PYTHONUTF8: "1"  # runner Windows: in tiếng Việt không lỗi mã hoá
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv sync
 
+      # Mỗi bước là một lệnh đơn, chạy được cả với bash (Linux) lẫn PowerShell (runner Windows).
       - name: Chuẩn bị nguồn (chỉ lần đầu)
-        run: uv run python -c "from etl import settings; import sys; sys.exit(0 if settings.SOURCE_FILE.exists() else 1)" || uv run python -m etl.prepare_source
+        run: uv run python -m etl.prepare_source --if-missing
 
       - name: Chạy lô
-        run: |
-          ARGS="--fault ${{ inputs.fault || 'none' }}"
-          if [ -n "${{ inputs.batch_date }}" ]; then ARGS="$ARGS --date ${{ inputs.batch_date }}"; fi
-          uv run python -m etl.pipeline $ARGS
+        # Ngày của lô đi qua biến ETL_BATCH_DATE (trống = ngày kế tiếp chưa xử lý).
+        run: uv run python -m etl.pipeline --fault ${{ inputs.fault || 'none' }}
 
       - name: Lưu báo cáo chất lượng và log
         if: always()

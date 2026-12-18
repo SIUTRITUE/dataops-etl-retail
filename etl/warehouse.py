@@ -51,8 +51,12 @@ def next_unprocessed_date(con: duckdb.DuckDBPyConnection) -> str | None:
 
 
 def latest_held_date(con: duckdb.DuckDBPyConnection) -> str | None:
-    """Lô gần nhất bị cổng giữ lại: job phục hồi xử lý lô này."""
+    """Lô vừa bị cổng giữ lại (theo thời điểm giữ, không theo ngày của lô): job phục hồi xử lý lô này.
+
+    Platform không gửi ngày của lô cho job phục hồi, và lô và job phục hồi dùng chung nhóm
+    concurrency `etl-warehouse`, nên lô bị giữ mới nhất chính là lô của sự cố vừa xảy ra.
+    """
     row = con.execute(
-        "SELECT max(batch_date) FROM meta.etl_runs WHERE status = 'HELD'"
+        "SELECT batch_date FROM meta.etl_runs WHERE status = 'HELD' ORDER BY updated_at DESC LIMIT 1"
     ).fetchone()
     return str(row[0]) if row and row[0] else None
