@@ -23,6 +23,11 @@ concurrency:
 jobs:
   recover:
     runs-on: [self-hosted]
+    # Runner là máy Windows: dùng cmd. Windows PowerShell 5.1 bị Execution Policy chặn chạy script
+    # của runner, còn `bash` trên PATH là WSL chứ không phải Git Bash.
+    defaults:
+      run:
+        shell: cmd
     timeout-minutes: 30
     env:
       DATAOPS_URL: ${{ vars.DATAOPS_URL }}
